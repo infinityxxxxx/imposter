@@ -10,6 +10,7 @@
 <link rel="apple-touch-icon" href="icon.svg">
 <link rel="icon" href="icon.svg">
 <title>Imposter</title>
+<link rel="preload" href="fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{--bg:#0f1220;--panel:#1b2036;--text:#f2f4ff;--dim:#9aa3c7;--accent:#ff4d6d;--ok:#4dd6a4;--line:#2c3354;--on:#fff}
 [data-theme=ocean]{--bg:#06202e;--panel:#0d3347;--text:#eaf8ff;--dim:#8fb8cc;--accent:#14b8e6;--ok:#5eead4;--line:#17506b}
@@ -22,15 +23,15 @@
 html,body{margin:0;background:var(--bg);transition:background .4s,color .4s;color:var(--text);font:17px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;-webkit-user-select:none;user-select:none}
 #app{max-width:480px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));min-height:100vh}
 header{display:flex;justify-content:space-between;align-items:center}
-h1{margin:.2em 0;font-size:2rem}h2{margin:1.2em 0 .4em;font-size:1rem;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+h1{margin:.2em 0;font-size:2rem;font-family:var(--display);letter-spacing:-.02em}h2{margin:1.2em 0 .4em;font-size:1rem;color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
 .dim{color:var(--dim)}
 .row{display:flex;gap:8px;margin-bottom:8px}
 input[type=text],input:not([type]),select,textarea{flex:1;width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font:inherit;-webkit-user-select:text;user-select:text}
 input[type=range]{width:100%;accent-color:var(--accent)}
 button{font:inherit;color:var(--text);border:0;border-radius:14px;padding:14px;cursor:pointer;transition:transform .12s,filter .2s,opacity .2s,background .3s}
 button:active:not(:disabled){transform:scale(.96)}
-button:disabled{opacity:.35}
-.big{width:100%;background:var(--accent);color:var(--on);font-weight:700;font-size:1.1rem;margin-top:16px;box-shadow:0 8px 24px -8px var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed;filter:saturate(.25)}
+.big{width:100%;background:var(--accent);color:var(--on);font-weight:700;font-size:1.1rem;margin-top:16px;font-family:var(--display);box-shadow:0 8px 20px -8px rgb(0 0 0 / .55)}
 button.big:disabled{box-shadow:none}
 .ghost{background:var(--panel)}
 .link{background:none;color:var(--dim);font-size:.85rem;width:100%;margin-top:8px}
@@ -48,31 +49,42 @@ h1.imp{border:0}
 h1.agent{animation:pop .6s .2s cubic-bezier(.2,.8,.2,1) both}
 .card.jes{border-color:#ffd23f;background:linear-gradient(160deg,#3d3208,#211a03);box-shadow:0 0 22px -4px #ffd23f}
 h1.jest{animation:pop .6s .2s cubic-bezier(.2,.8,.2,1) both}
-.timer{font-size:2.4rem;font-variant-numeric:tabular-nums;margin:12px 0;color:var(--ok)}
+.timer{font-family:var(--display);font-size:2.4rem;font-variant-numeric:tabular-nums;margin:12px 0;color:var(--ok)}
 .tog{display:flex;justify-content:space-between;align-items:center;background:var(--panel);padding:14px;border-radius:12px;margin-bottom:8px}
 p{margin:.5em 0}
 ul.how{list-style:none;padding:0;margin:12px 0 0}
 ul.how li{background:var(--panel);border-radius:14px;padding:14px 14px 14px 44px;margin-bottom:10px;position:relative;animation:up .5s ease both;animation-delay:calc(var(--i)*80ms)}
-ul.how li::before{content:"";position:absolute;left:16px;top:21px;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+ul.how li::before{content:"";position:absolute;left:16px;top:21px;width:12px;height:12px;border-radius:50%;background:var(--accent)}
 /* effects */
 .prow{position:relative;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
 .prow.lift{transition:none;z-index:5;filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
 .prow.new{animation:pop .4s cubic-bezier(.2,.8,.2,1)}
 .grip{touch-action:none;cursor:grab;padding:12px 10px;color:var(--dim);font-size:1.2rem;line-height:1}
-input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent);transition:box-shadow .2s}
+input:focus:not(:focus-visible),select:focus:not(:focus-visible),textarea:focus:not(:focus-visible){outline:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
 .cats label{transition:transform .12s,background .2s}.cats label:active{transform:scale(.97)}
 @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 @keyframes flip{from{opacity:0;transform:perspective(600px) rotateY(-70deg) scale(.9)}to{opacity:1;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.4)}70%{transform:scale(1.12)}100%{opacity:1;transform:scale(1)}}
-@keyframes glow{50%{box-shadow:0 0 28px -2px var(--accent)}}
 .center>*{animation:up .45s ease backwards}
 .center>*:nth-child(2){animation-delay:.08s}.center>*:nth-child(3){animation-delay:.16s}.center>*:nth-child(4){animation-delay:.24s}.center>*:nth-child(5){animation-delay:.32s}
 .center>.card{animation:flip .55s cubic-bezier(.2,.8,.2,1) both}
 @keyframes redglow{50%{box-shadow:0 0 38px 0 #ff3b3b}}
 .card.imp{animation:flip .55s cubic-bezier(.2,.8,.2,1) both,redglow 2s .6s infinite}
 h1.imp{animation:pop .6s .1s cubic-bezier(.2,.8,.2,1) both}
-.timer.low{color:var(--accent);animation:glow 1s infinite}
+.timer.low{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* polish kit 2026-11 */
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-display:swap;src:url("fonts/bricolage-grotesque-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Bricolage Grotesque";font-style:normal;font-weight:200 800;font-display:swap;src:url("fonts/bricolage-grotesque-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{--display:"Bricolage Grotesque",system-ui,sans-serif}
+html,body{overflow-x:clip}
+body{-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent);color:var(--on,#fff)}
+input,textarea{caret-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+html{scrollbar-color:var(--line) transparent}
+.svgi{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
 </style>
 </head>
 <body>
@@ -178,14 +190,14 @@ function setup() {
   const n = S.names.length, max = Math.floor(n / 2); // never more than half the players (also leaves a seat for the Jester)
   S.imps = Math.min(Math.max(1, S.imps), max);
   app.innerHTML = `
-  <header><h1>Imposter</h1><button class="ghost" onclick="settings()" aria-label="Settings">⚙</button></header>
+  <header><h1>Imposter</h1><button class="ghost" onclick="settings()" aria-label="Settings"><svg class="svgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button></header>
   <h2>Players (${n})</h2>
-  ${S.names.map((x, i) => `<div class="row prow ${i === n - 1 && G.added ? 'new' : ''}"><button class="ghost grip" onpointerdown="drag(event,${i})" aria-label="Drag to reorder">⠿</button><input value="${esc(x)}" maxlength="14" placeholder="Player ${i + 1}" oninput="S.names[${i}]=this.value"><button class="ghost" onclick="rm(${i})" ${n <= 3 ? 'disabled' : ''} aria-label="Remove player">✕</button></div>`).join('')}
-  <button class="ghost" style="width:100%" onclick="add()" ${n >= 12 ? 'disabled' : ''}>+ Add player</button>
-  <button class="ghost" style="width:100%;margin-top:16px" onclick="bulk()">🎤 Say / paste names</button>
+  ${S.names.map((x, i) => `<div class="row prow ${i === n - 1 && G.added ? 'new' : ''}"><button class="ghost grip" onpointerdown="drag(event,${i})" aria-label="Drag to reorder"><svg class="svgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/></svg></button><input value="${esc(x)}" maxlength="14" placeholder="Player ${i + 1}" oninput="S.names[${i}]=this.value"><button class="ghost" onclick="rm(${i})" ${n <= 3 ? 'disabled' : ''} aria-label="Remove player"><svg class="svgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>`).join('')}
+  <button class="ghost" style="width:100%" onclick="add()" ${n >= 12 ? 'disabled' : ''}><svg class="svgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Add player</button>
+  <button class="ghost" style="width:100%;margin-top:16px" onclick="bulk()"><svg class="svgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg> Say / paste names</button>
   <h2>Mode</h2>
   <select onchange="S.mode=this.value;setup()">${[['classic', 'Classic (imposter gets a hint)'], ['jester', 'Jester (classic + a Jester who wants to be voted out)'], ['different', 'Different Word (imposter has a different word)'], ['white', 'Mr. White (imposter gets no word or hint)'], ['question', 'Question (everyone answers a question)'], ['super', 'Super Chaos (random hidden roles and counts)']].map(([v, l]) => `<option value="${v}" ${S.mode === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-  <button class="ghost" style="width:100%;margin-top:16px" onclick="randomize()">🎲 Randomize everything</button>
+  <button class="ghost" style="width:100%;margin-top:16px" onclick="randomize()"><svg class="svgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="12" height="12" x="2" y="10" rx="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/></svg> Randomize everything</button>
   ${S.mode === 'super' ? `<p class="dim">Super Chaos picks everything at random each round: usually one imposter up to half the players (about 1 round in 10 has none), plus any number of Jesters, Double Agents and Mr. Whites. Nobody knows the mix until the reveal.</p>` : `<h2>Imposters: <b id="ic">${S.imps}</b></h2>
   <input type="range" min="1" max="${max}" value="${S.imps}" oninput="S.imps=+this.value;$('#ic').textContent=this.value">
   <h2>Chaos: everyone is the imposter</h2>
@@ -234,7 +246,7 @@ let rec;
 function bulk(txt = S.names.join('\n')) {
   app.innerHTML = `<header><h1>Player names</h1></header>
   <p class="dim">One name per line, or separate with commas. ${SR ? 'Tap the mic and say the names, pausing between each or saying "and".' : 'Use your keyboard mic to dictate.'} Order here is the pass order.</p>
-  ${SR ? '<button class="ghost" id="mic" style="width:100%" onclick="dictate()">🎤 Start dictating</button>' : ''}
+  ${SR ? '<button class="ghost" id="mic" style="width:100%" onclick="dictate()"><svg class="svgi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg> Start dictating</button>' : ''}
   <textarea id="bl" rows="8">${esc(txt)}</textarea>
   <button class="big" onclick="useNames()">Use these names</button>
   <button class="link" onclick="stopRec();setup()">Cancel</button>`;
@@ -243,9 +255,9 @@ function dictate() {
   if (rec) return stopRec();
   rec = new SR(); rec.continuous = true; rec.interimResults = false; rec.lang = navigator.language || 'en-US';
   rec.onresult = e => { const t = [...e.results].slice(e.resultIndex).map(r => r[0].transcript).join(' ').split(/\s*,\s*|\s+(?:and\s+)?/i).filter(w => w && !/^and$/i.test(w)).join('\n');; /* each spoken word is a name; fix two-word names by hand */ $('#bl').value = ($('#bl').value.trim() ? $('#bl').value.trim() + '\n' : '') + t; };
-  rec.onend = () => { rec = null; const m = $('#mic'); if (m) m.textContent = '🎤 Start dictating'; };
+  rec.onend = () => { rec = null; const m = $('#mic'); if (m) m.lastChild.textContent = ' Start dictating'; };
   rec.onerror = () => { };
-  rec.start(); $('#mic').textContent = '⏹ Listening... tap to stop';
+  rec.start(); $('#mic').lastChild.textContent = ' ⏹ Listening... tap to stop';
 }
 function stopRec() { try { rec && rec.stop(); } catch { } rec = null; }
 function parseNames(t) { if (!/[,\n]/.test(t)) t = t.replace(/\s+(and\s+)?/gi, ','); return t.split(/[,\n]| and /i).map(x => x.trim().replace(/^and /i, '')).filter(Boolean).map(x => x.slice(0, 14)).slice(0, 12); }
