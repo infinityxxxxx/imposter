@@ -85,6 +85,13 @@ input,textarea{caret-color:var(--accent)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 html{scrollbar-color:var(--line) transparent}
 .svgi{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
+/* more games drop-down (same in all five games) */
+.more-games{width:min(100%,420px);margin:16px auto;text-align:center;flex:none}
+.more-games summary{list-style:none;cursor:pointer;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);font-weight:700}
+.more-games summary::-webkit-details-marker{display:none}
+.more-games summary::after{content:" \25BE"}
+.more-games[open] summary::after{content:" \25B4"}
+.more-games a{display:block;margin-top:8px;padding:14px;border-radius:14px;background:color-mix(in srgb,currentColor 10%,transparent);color:inherit;text-decoration:none}
 </style>
 </head>
 <body>
@@ -125,7 +132,7 @@ const $ = s => document.querySelector(s), app = $('#app');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const rand = n => Math.floor(Math.random() * n);
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-let S, G = {}, tick, ac;
+let S, G = {}, tick;
 
 function load() { try { const saved = JSON.parse(localStorage.imposter), s = { ...structuredClone(DEF), ...saved }, seen = saved.seen || CATS.slice(0, 12); s.cats = s.cats.concat(CATS.filter(c => !seen.includes(c) && !s.cats.includes(c))); s.seen = CATS; if (s.mode === 'agent') { s.mode = 'classic'; s.agentChance = 1; } return s; } catch { return structuredClone(DEF); } }
 const THEMES = { midnight: 'Midnight', ocean: 'Ocean', forest: 'Forest', sunset: 'Sunset', grape: 'Grape', mono: 'Black & White', light: 'Light' };
@@ -137,44 +144,33 @@ function applyTheme() {
 }
 applyTheme();
 
-// ---- sound / haptics (WebAudio, no files; AudioContext must be made inside a tap)
-function ensureAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); } catch { } }
-// soft envelope (no clicks); everything scales with S.vol, master capped low so it stays gentle
-function tone(f, d, { type = 'sine', vol = 1, slide = 0, delay = 0 } = {}) {
-  if (!S.sound || !ac) return;
-  const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f, t);
-  if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
-  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol * S.vol * .35, t + .01);
-  g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .02);
-}
-function noise(d, f0, f1, vol = 1, delay = 0) { // filtered noise sweep = whoosh
-  if (!S.sound || !ac) return;
-  const t = ac.currentTime + delay, n = ac.sampleRate * d | 0, buf = ac.createBuffer(1, n, ac.sampleRate), x = buf.getChannelData(0);
-  for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1;
-  const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
-  src.buffer = buf; fl.type = 'bandpass'; fl.Q.value = 1.2;
-  fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, t + d);
-  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol * S.vol * .35, t + d * .6);
-  g.gain.exponentialRampToValueAtTime(.0001, t + d);
-  src.connect(fl); fl.connect(g); g.connect(ac.destination); src.start(t);
-}
-const PENTA = [523.25, 587.33, 659.25, 783.99, 880];
-const bell = (f, delay = 0, len = 1) => { tone(f, .9 * len, { vol: .8, delay }); tone(f * 2.76, .5 * len, { vol: .22, delay }); };
-let tapT; // a named sound cancels the pending generic tap blip
-const named = fn => (...a) => { clearTimeout(tapT); fn(...a); };
-const sfx = {
-  tap: () => tone(1200, .04, { vol: .5 }),
-  reveal: named(() => { noise(.3, 300, 3000, 2.2); bell(PENTA[rand(PENTA.length)], .22); }), // pitch varies; same for imposter and crew
-  hide: named(() => { tone(660, .12, { vol: .6 }); tone(494, .18, { vol: .6, delay: .1 }); }),
-  start: named(() => [523.25, 659.25, 783.99].forEach((f, i) => tone(f, .25, { vol: .7, delay: i * .1 }))),
-  tick: named(() => tone(900, .03, { type: 'square', vol: .3 })),
-  ding: named(() => bell(1320, 0, 1.4)),
-  final: named(() => { noise(.9, 200, 2500, 2.4); tone(110, .5, { type: 'triangle', vol: 1.4, slide: 55, delay: .9 }); })
+// ---- party sound kit: the SAME block in all five games (Imposter, Would You Rather, She's a 10, Most Likely To, Hot Take). Change one, change all.
+let ac;
+function ensureAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function tone(f,d,{type='sine',vol=1,slide=0,delay=0}={}){if(!S.sound||!ac)return;const t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*S.vol*.35,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+function noise(d,f0,f1,vol=1,delay=0){if(!S.sound||!ac)return;const t=ac.currentTime+delay,n=ac.sampleRate*d|0,buf=ac.createBuffer(1,n,ac.sampleRate),x=buf.getChannelData(0);for(let i=0;i<n;i++)x[i]=Math.random()*2-1;const src=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();src.buffer=buf;fl.type='bandpass';fl.Q.value=1.2;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(vol*S.vol*.35,t+d*.6);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(fl);fl.connect(g);g.connect(ac.destination);src.start(t)}
+const bell=(f,delay=0,len=1)=>{tone(f,.9*len,{vol:.8,delay});tone(f*2.76,.5*len,{vol:.22,delay})};
+let tapT;const named=fn=>(...a)=>{clearTimeout(tapT);fn(...a)}; // a named sound cancels the pending generic tap blip
+const sfx={
+ tap:()=>tone(1200,.04,{vol:.5}), // any button
+ tick:()=>tone(900,.03,{type:'square',vol:.3}), // scroll wheel, slider, countdown
+ start:named(()=>{bell(784,0,.8);bell(988,.12,.8)}), // game begins
+ card:named(()=>{noise(.25,400,2600,1.4);bell(659.25,.16)}), // new card / pass the phone
+ hide:named(()=>{tone(660,.12,{vol:.6});tone(494,.18,{vol:.6,delay:.1})}),
+ lock:named(()=>[523.25,659.25,783.99].forEach((f,i)=>tone(f,.25,{vol:.7,delay:i*.08}))), // vote or answer locked in
+ reveal:named(()=>{noise(.3,300,3000,2.2);bell(880,.22)}),
+ win:named(()=>[523.25,659.25,783.99,1046.5].forEach((f,i)=>bell(f,i*.09,.8))),
+ close:named(()=>{bell(784,0,.8);bell(988,.12,.8)}),
+ miss:named(()=>tone(220,.45,{type:'triangle',vol:1.2,slide:110})),
+ ding:named(()=>bell(1320,0,1.4)), // timer up
+ final:named(()=>{noise(.9,200,2500,2.4);tone(110,.5,{type:'triangle',vol:1.4,slide:55,delay:.9})}), // big drum-roll reveal
+ dot:i=>tone(600+i*90,.12,{vol:.5,delay:.25+i*.11})
 };
-document.addEventListener('click', e => { if (e.target.closest('button')) { ensureAudio(); tapT = setTimeout(sfx.tap, 0); } }, true);
-function buzz(p) { if (S.vibe && navigator.vibrate) navigator.vibrate(p); } // ponytail: Android only, iOS ignores it
+// vibration strengths (ms), used by name everywhere
+const BUZZ={tap:12,tick:8,select:15,card:15,lock:30,reveal:40,close:[50,40,50],win:[60,40,60,40,120],miss:200,alarm:[300,100,300,100,300]};
+function buzz(p){try{if(S.vibe&&navigator.vibrate)navigator.vibrate(p)}catch(e){}} // Android only, iOS ignores it
+document.addEventListener('click',e=>{if(!e.target.closest('button,input[type=checkbox],select,summary,.more-games a'))return;ensureAudio();buzz(BUZZ.tap);tapT=setTimeout(sfx.tap,0)},true); // every tap: blip + light buzz
+// ---- end sound kit
 
 // ---- game logic
 function deal(names, k, pool) {
@@ -213,7 +209,8 @@ function setup() {
   ${S.mode === 'question' ? `<h2>Categories</h2><p class="dim">Question mode mixes its own categories: cars, colors, food, animals, places and more.</p>` : `  <h2>Categories</h2>
   <div class="cats">${CATS.map((c, i) => `<label><input type="checkbox" ${S.cats.includes(c) ? 'checked' : ''} onchange="tog(${i},this.checked)">${esc(c)}</label>`).join('')}</div>`}
   <button class="big" onclick="start()">Start Game</button>
-  <button class="link" onclick="howto()">How to Play</button>`;
+  <button class="link" onclick="howto()">How to Play</button>
+  <details class="more-games"><summary>More games</summary><a href="https://infinityxxxxx.github.io/would-you-rather/">Would You Rather</a><a href="https://infinityxxxxx.github.io/shes-a-10-but/">She's a 10, but...</a><a href="https://infinityxxxxx.github.io/most-likely-to/">Most Likely To...</a><a href="https://infinityxxxxx.github.io/hot-take-spectrum/">Hot Take Spectrum</a></details>`;
 }
 const TIMES = [0, 60, 120, 180, 300], MODES = ['classic', 'jester', 'different', 'white', 'question', 'super'], CHAOS = [0, .1, .25];
 function randomize() { // mode, imposters (1..half the players), timer, categories; players stay as they are
@@ -226,12 +223,12 @@ function randomize() { // mode, imposters (1..half the players), timer, categori
 function drag(e, i) { // hold the grip and slide; others glide out of the way, release to drop
   e.preventDefault(); const h = e.currentTarget, rows = [...document.querySelectorAll('.prow')], me = rows[i], n = rows.length;
   const step = n > 1 ? rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top : 0, y0 = e.clientY;
-  let to = i; h.setPointerCapture(e.pointerId); me.classList.add('lift'); buzz(10); sfx.tap();
+  let to = i; h.setPointerCapture(e.pointerId); me.classList.add('lift'); buzz(BUZZ.select); sfx.tap();
   const mv = ev => {
     const dy = Math.max(-i * step, Math.min((n - 1 - i) * step, ev.clientY - y0)), t = Math.round(i + dy / step);
     me.style.transform = `translateY(${dy}px) scale(1.03)`;
     rows.forEach((r, k) => { if (k !== i) r.style.transform = `translateY(${i < t && k > i && k <= t ? -step : i > t && k < i && k >= t ? step : 0}px)`; });
-    if (t !== to) { to = t; buzz(8); }
+    if (t !== to) { to = t; buzz(BUZZ.tick); }
   };
   const up = () => {
     h.removeEventListener('pointermove', mv); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
@@ -322,7 +319,7 @@ const isJester = i => G.jesters.has(i);
 const isAgent = i => G.super ? G.agents.has(i) : i === G.agent;
 const isWhite = i => G.super ? G.whites.has(i) || G.mode === 'white' && G.imps.has(i) : G.mode === 'white' && G.imps.has(i);
 function show() {
-  ensureAudio(); sfx.reveal(); buzz(200);
+  ensureAudio(); sfx.reveal(); buzz(BUZZ.reveal);
   const twist = G.mode === 'different' || G.mode === 'question', q = G.mode === 'question'; // in different-word/question mode the imposter's card must look like everyone else's
   const wh = isWhite(G.i), imp = (G.all || G.imps.has(G.i)) && !twist || wh, jes = !G.all && isJester(G.i), ag = !G.all && isAgent(G.i);
   const w = G.prompts ? G.prompts[G.i] : G.imps.has(G.i) && twist ? G.word2 : G.word;
@@ -331,10 +328,10 @@ function show() {
   <button class="big" id="hb" disabled onclick="hide()">Hide and pass</button></div>`;
   setTimeout(() => { const b = $('#hb'); if (b) b.disabled = false; }, 1200); // a double-tap can't skip the card unseen
 }
-function hide() { G.i++; if (G.i < G.names.length) sfx.hide(); pass(); }
+function hide() { G.i++; if (G.i < G.names.length) { sfx.hide(); buzz(BUZZ.card); } pass(); }
 
 function started() {
-  sfx.start();
+  sfx.start(); buzz(BUZZ.lock);
   const end = S.time ? Date.now() + S.time * 1000 : 0;
   app.innerHTML = `<div class="center"><h1>Game started</h1><p>${G.mode === 'question' ? 'Everyone answers their question out loud, then talk and catch the imposter. ' : 'Time to talk and catch the imposter. '}<b>${esc(G.names[G.starter])}</b> starts the conversation!</p>
   ${end ? '<div id="t" class="timer"></div>' : ''}
@@ -346,13 +343,13 @@ function started() {
     const l = Math.max(0, Math.ceil((end - Date.now()) / 1000));
     $('#t').classList.toggle('low', l > 0 && l <= 10);
     $('#t').textContent = l ? `${Math.floor(l / 60)}:${String(l % 60).padStart(2, '0')}` : "Time's up, vote now!";
-    if (l && l <= 10 && l !== lastTick) { lastTick = l; sfx.tick(); }
-    if (!l) { clearInterval(tick); sfx.ding(); buzz([300, 100, 300, 100, 300]); }
+    if (l && l <= 10 && l !== lastTick) { lastTick = l; sfx.tick(); buzz(BUZZ.tick); }
+    if (!l) { clearInterval(tick); sfx.ding(); buzz(BUZZ.alarm); }
   };
   f(); tick = setInterval(f, 250);
 }
 function reveal() {
-  sfx.final();
+  sfx.final(); buzz(BUZZ.win);
   clearInterval(tick);
   const im = [...G.imps].map(i => esc(G.names[i]));
   const roles = G.names.map((n, i) => `${esc(n)}: ${isWhite(i) ? 'Mr. White' : G.imps.has(i) ? 'Imposter' : isJester(i) ? 'Jester' : isAgent(i) ? 'Double Agent' : 'Crew'}`);
@@ -439,7 +436,7 @@ function howto() {
   <button class="big" onclick="setup()">Back</button>`;
 }
 function settings() {
-  const t = (k, label) => `<div class="tog"><span>${label}</span><input type="checkbox" ${S[k] ? 'checked' : ''} onchange="S.${k}=this.checked;save()"></div>`;
+  const t = (k, label) => `<div class="tog"><span>${label}</span><input type="checkbox" ${S[k] ? 'checked' : ''} onchange="S.${k}=this.checked;save();if('${k}'==='vibe')buzz(BUZZ.lock)"></div>`;
   app.innerHTML = `<header><h1>Settings</h1></header>
   <h2>Theme</h2><select onchange="S.theme=this.value;applyTheme();save()">${Object.entries(THEMES).map(([k, l]) => `<option value="${k}" ${S.theme === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
   <h2>Feedback</h2>${t('sound', 'Sound effects')}${t('vibe', 'Vibration (Android only)')}
